@@ -34,9 +34,9 @@ class AuditStore {
     return this.runs.get(id);
   }
 
-  saveReport(report: AuditReport): void {
+  async saveReport(report: AuditReport): Promise<void> {
     this.reports.set(report.runId, report);
-    saveToHistory(report);
+    await saveToHistory(report);
     this.updateRun(report.runId, {
       status: 'complete',
       completedAt: report.completedAt,
@@ -44,8 +44,8 @@ class AuditStore {
     });
   }
 
-  getReport(id: string): AuditReport | undefined {
-    return this.reports.get(id) ?? loadReport(id) ?? undefined;
+  async getReport(id: string): Promise<AuditReport | undefined> {
+    return this.reports.get(id) ?? (await loadReport(id)) ?? undefined;
   }
 
   listRuns(): AuditRun[] {

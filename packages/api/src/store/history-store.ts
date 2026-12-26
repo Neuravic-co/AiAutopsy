@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { AuditHistoryEntry, AuditReport, AuditTrend } from '@ai-autopsy/shared';
+import { database, loadReportRow, saveReportRow } from './database';
 
 const DATA_DIR = path.join(process.cwd(), 'audit-runs');
 
@@ -13,15 +14,23 @@ function historyPath(repoName: string): string {
   return path.join(DATA_DIR, `${safe}-history.json`);
 }
 
-export function saveToHistory(report: AuditReport): AuditHistoryEntry {
-  ensureDir();
-  const entry: AuditHistoryEntry = {
+function toEntry(report: AuditReport): AuditHistoryEntry {
+  return {
     runId: report.runId,
     repoName: report.repoName,
     completedAt: report.completedAt,
     scores: report.scores,
     summary: report.summary,
   };
+}
+
+export async function saveToHistory(report: AuditReport): Promise<AuditHistoryEntry> {
+  const entry = toEntry(report);
+  if (database()) {
+    await saveReportRow('audit', report);
+    return entry;
+  }
+  ensureDir();
 
   const file = historyPath(report.repoName);
   const existing: AuditHistoryEntry[] = fs.existsSync(file)
@@ -41,7 +50,19 @@ export function saveToHistory(report: AuditReport): AuditHistoryEntry {
   return entry;
 }
 
-export function getHistory(repoName?: string): AuditHistoryEntry[] {
+export async function getHistory(repoName?: string): Promise<AuditHistoryEntry[]> {
+  const db = database();
+  if (db) {
+    // The newest 50 per repository, as the file store keeps.
+    const { rows } = await (await db).query(
+      `SELECT report FROM (
+         SELECT report, completed_at, row_number() OVER (PARTITION BY repo_name ORDER BY completed_at DESC) AS n
+         FROM audit_reports WHERE kind = 'audit' AND ($1::text IS NULL OR repo_name = $1)
+       ) ranked WHERE n <= 50 ORDER BY completed_at DESC`,
+      [repoName ?? null]
+    );
+    return rows.map((row) => toEntry(row.report));
+  }
   ensureDir();
   if (repoName) {
     const file = historyPath(repoName);
@@ -59,8 +80,8 @@ export function getHistory(repoName?: string): AuditHistoryEntry[] {
   return all.sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime());
 }
 
-export function getTrend(repoName: string): AuditTrend {
-  const entries = getHistory(repoName);
+export async function getTrend(repoName: string): Promise<AuditTrend> {
+  const entries = await getHistory(repoName);
   const scoreDelta = entries.length >= 2
     ? entries[0].scores.overall - entries[1].scores.overall
     : 0;
@@ -71,7 +92,8 @@ export function getTrend(repoName: string): AuditTrend {
   return { repoName, entries, scoreDelta, issueDelta };
 }
 
-export function loadReport(runId: string): AuditReport | null {
+export async function loadReport(runId: string): Promise<AuditReport | null> {
+  if (database()) return loadReportRow<AuditReport>('audit', runId);
   const file = path.join(DATA_DIR, `${runId}.json`);
   if (!fs.existsSync(file)) return null;
   return JSON.parse(fs.readFileSync(file, 'utf-8'));

@@ -7,7 +7,7 @@ export async function fixRoutes(app: FastifyInstance): Promise<void> {
     '/audit/:id/fix/:issueId/preview',
     async (request, reply) => {
       const run = auditStore.getRun(request.params.id);
-      const report = auditStore.getReport(request.params.id);
+      const report = await auditStore.getReport(request.params.id);
       if (!run || !report) return reply.status(404).send({ error: 'Audit not found' });
 
       const issue = report.issues.find((i) => i.id === request.params.issueId);
@@ -23,7 +23,7 @@ export async function fixRoutes(app: FastifyInstance): Promise<void> {
     '/audit/:id/fix/:issueId',
     async (request, reply) => {
       const run = auditStore.getRun(request.params.id);
-      const report = auditStore.getReport(request.params.id);
+      const report = await auditStore.getReport(request.params.id);
       if (!run || !report) return reply.status(404).send({ error: 'Audit not found' });
 
       const issue = report.issues.find((i) => i.id === request.params.issueId);
@@ -42,7 +42,7 @@ export async function fixRoutes(app: FastifyInstance): Promise<void> {
     '/audit/:id/fix-all-safe',
     async (request, reply) => {
       const run = auditStore.getRun(request.params.id);
-      const report = auditStore.getReport(request.params.id);
+      const report = await auditStore.getReport(request.params.id);
       if (!run || !report) return reply.status(404).send({ error: 'Audit not found' });
 
       const result = await fixAllSafe(run.repoPath, report.issues);

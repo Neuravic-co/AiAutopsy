@@ -24,7 +24,7 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
 
     try {
       const report = await runSecurityAudit(runId, resolvedPath, name);
-      securityStore.save(report);
+      await securityStore.save(report);
       return { runId, status: 'complete' as const, report };
     } catch (err) {
       return reply.status(500).send({
@@ -34,7 +34,7 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.get<{ Params: { id: string } }>('/audit/security/:id', async (request, reply) => {
-    const report = securityStore.get(request.params.id);
+    const report = await securityStore.get(request.params.id);
     if (!report) return reply.status(404).send({ error: 'Security report not found' });
     return { report };
   });

@@ -38,7 +38,8 @@ generation, security, dependencies, architecture, code quality, performance, sco
 `services/fix-engine.ts` only auto-fixes the rules in `SAFE_FIX_RULES`. "Fix all" creates branch `ai-audit/fix-<date>`,
 edits files, runs tests and commits with `git add -A`. "Create PR" pushes that branch.
 
-Runs live in memory; history and reports are JSON files in `audit-runs/` under the API's working directory.
+Runs live in memory. With `DATABASE_URL` set, reports and history are stored in PostgreSQL (`store/database.ts`);
+without it, audit history and reports are JSON files in `audit-runs/` and security reports stay in memory.
 
 ## Run
 

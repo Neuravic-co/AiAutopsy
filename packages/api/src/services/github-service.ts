@@ -44,7 +44,7 @@ export async function createPullRequest(
   baseBranch = 'main'
 ): Promise<CreatePrResponse> {
   const run = auditStore.getRun(runId);
-  const report = auditStore.getReport(runId);
+  const report = await auditStore.getReport(runId);
   if (!run || !report) throw new Error('Audit not found');
 
   const fixResult = await fixAllSafe(run.repoPath, report.issues, true);

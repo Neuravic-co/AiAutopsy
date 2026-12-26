@@ -40,7 +40,7 @@ export async function runAudit(
   await runPipeline(ctx, stageHandlers, stageNames);
 
   if (ctx.report) {
-    auditStore.saveReport(ctx.report);
+    await auditStore.saveReport(ctx.report);
   } else {
     throw new Error('Pipeline completed without generating a report');
   }

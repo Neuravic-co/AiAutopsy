@@ -41,7 +41,7 @@ export async function auditRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.get<{ Params: { id: string } }>('/audit/:id/report', async (request, reply) => {
-    const report = auditStore.getReport(request.params.id);
+    const report = await auditStore.getReport(request.params.id);
     if (!report) {
       const run = auditStore.getRun(request.params.id);
       if (run?.status === 'running') {
@@ -54,12 +54,12 @@ export async function auditRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/audit/history', async (request) => {
     const repoName = (request.query as { repo?: string }).repo;
-    return { history: getHistory(repoName) };
+    return { history: await getHistory(repoName) };
   });
 
   app.get('/audit/history/trends', async (request, reply) => {
     const repoName = (request.query as { repo?: string }).repo;
     if (!repoName) return reply.status(400).send({ error: 'repo query param required' });
-    return { trend: getTrend(repoName) };
+    return { trend: await getTrend(repoName) };
   });
 }

@@ -171,3 +171,8 @@ MIT
 <p align="center">
   <strong>AiAutopsy</strong> — Push your code. We find what's wrong.
 </p>
+
+## Database (optional)
+
+Set `DATABASE_URL` to keep reports and history in PostgreSQL, for example the shared Neuravic database:
+`postgresql://aiautopsy_app:<password>@127.0.0.1:5440/neuravic`. Without it they are stored in `audit-runs/`.
